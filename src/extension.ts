@@ -35,6 +35,10 @@ export function activate(context: vscode.ExtensionContext) {
       provider.toggleOutline(uri instanceof vscode.Uri ? uri : undefined),
     ),
 
+    vscode.commands.registerCommand('mdMaster.toggleLineNumbers', (uri?: vscode.Uri) =>
+      provider.toggleLineNumbers(uri instanceof vscode.Uri ? uri : undefined),
+    ),
+
     vscode.commands.registerCommand('mdMaster.export', (uri?: vscode.Uri) =>
       provider.export(uri instanceof vscode.Uri ? uri : undefined),
     ),

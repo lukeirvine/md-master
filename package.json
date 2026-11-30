@@ -47,6 +47,12 @@
         "icon": "$(list-tree)"
       },
       {
+        "command": "mdMaster.toggleLineNumbers",
+        "title": "Toggle Line Numbers",
+        "category": "MD Master",
+        "icon": "$(list-ordered)"
+      },
+      {
         "command": "mdMaster.export",
         "title": "Export…",
         "category": "MD Master",
@@ -71,6 +77,12 @@
         "key": "ctrl+alt+o",
         "mac": "ctrl+cmd+o",
         "when": "activeCustomEditorId == mdMaster.editor"
+      },
+      {
+        "command": "mdMaster.toggleLineNumbers",
+        "key": "ctrl+alt+l",
+        "mac": "ctrl+cmd+l",
+        "when": "activeCustomEditorId == mdMaster.editor"
       }
     ],
     "menus": {
@@ -81,14 +93,19 @@
           "group": "navigation@1"
         },
         {
-          "command": "mdMaster.openRaw",
+          "command": "mdMaster.toggleLineNumbers",
           "when": "activeCustomEditorId == mdMaster.editor",
           "group": "navigation@2"
         },
         {
-          "command": "mdMaster.export",
+          "command": "mdMaster.openRaw",
           "when": "activeCustomEditorId == mdMaster.editor",
           "group": "navigation@3"
+        },
+        {
+          "command": "mdMaster.export",
+          "when": "activeCustomEditorId == mdMaster.editor",
+          "group": "navigation@4"
         },
         {
           "command": "mdMaster.openEditor",
@@ -106,6 +123,10 @@
       "commandPalette": [
         {
           "command": "mdMaster.toggleOutline",
+          "when": "activeCustomEditorId == mdMaster.editor"
+        },
+        {
+          "command": "mdMaster.toggleLineNumbers",
           "when": "activeCustomEditorId == mdMaster.editor"
         },
         {

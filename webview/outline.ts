@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { TextSelection } from '@tiptap/pm/state';
+import type { SourceLines } from './sourceLines';
 
 interface Heading {
   level: number;
@@ -20,11 +21,13 @@ export class Outline {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private scrollRaf = 0;
   private visible = false;
+  private showLines = false;
 
   constructor(
     private editor: Editor,
     /** Called when the user closes the sidebar from inside it. */
     private onClose: () => void,
+    private lines: SourceLines,
   ) {
     this.root.id = 'outline';
     this.root.setAttribute('aria-label', 'Outline');
@@ -63,6 +66,12 @@ export class Outline {
     }
   }
 
+  /** Show each heading's file line number next to it (while line numbers are on). */
+  setLineNumbers(v: boolean) {
+    this.showLines = v;
+    if (v) this.refresh();
+  }
+
   /** Re-read headings after edits / external reloads. */
   schedule() {
     if (this.timer) clearTimeout(this.timer);
@@ -95,7 +104,25 @@ export class Outline {
       headings.every((h, i) => h.level === this.headings[i].level && h.text === this.headings[i].text);
     this.headings = headings;
     if (!same) this.render();
+    this.updateLines();
     this.updateActive();
+  }
+
+  /** Each heading's file line, in outline order (for the export). */
+  headingLines(): (number | undefined)[] {
+    this.refresh();
+    const { lines } = this.lines.get();
+    return this.headings.map((h) => lines.get(h.pos));
+  }
+
+  private updateLines() {
+    if (!this.visible || !this.showLines || !this.headings.length) return;
+    const { lines } = this.lines.get();
+    this.headings.forEach((h, i) => {
+      const el = this.items[i]?.querySelector('.ol-line');
+      const line = lines.get(h.pos);
+      if (el) el.textContent = line === undefined ? '' : String(line);
+    });
   }
 
   private render() {
@@ -116,7 +143,12 @@ export class Outline {
       item.dataset.idx = String(i);
       item.style.setProperty('--depth', String(h.level - minLevel));
       item.setAttribute('role', 'link');
-      item.textContent = h.text || 'Untitled';
+      const text = document.createElement('span');
+      text.className = 'ol-text';
+      text.textContent = h.text || 'Untitled';
+      const line = document.createElement('span');
+      line.className = 'ol-line';
+      item.append(text, line);
       if (!h.text) item.classList.add('ol-untitled');
       item.title = h.text;
       this.list.appendChild(item);

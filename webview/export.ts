@@ -1,5 +1,6 @@
 import type { Outline } from './outline';
 import type { DiffController } from './diff';
+import type { LineNumbers } from './lineNumbers';
 
 /**
  * A static copy of what's on screen, for the extension to turn into an HTML file.
@@ -19,6 +20,8 @@ export interface Snapshot {
   outline: string;
   diffbar: string;
   diff: { role: 'original' | 'modified'; otherToOwn: (number | null)[] } | null;
+  /** The page's elements carry `data-mm-ln` (and `data-mm-ln-count`) for the page script to number. */
+  lineNumbers: boolean;
 }
 
 function pathFrom(root: Node, el: Node): number[] | null {
@@ -66,7 +69,7 @@ const STRIP_CLASSES = [
 ];
 
 function cleanPage(live: HTMLElement, clone: HTMLElement, includeColors: boolean) {
-  clone.querySelectorAll('.drag-handle, .block-plus, .ProseMirror-gapcursor').forEach((el) => el.remove());
+  clone.querySelectorAll('.drag-handle, .block-plus, .ProseMirror-gapcursor, #gutter').forEach((el) => el.remove());
   clone.querySelectorAll('*').forEach((el) => {
     for (const a of ['contenteditable', 'tabindex', 'translate', 'spellcheck', 'draggable', 'data-placeholder', 'role']) {
       el.removeAttribute(a);
@@ -123,8 +126,10 @@ function cleanPage(live: HTMLElement, clone: HTMLElement, includeColors: boolean
 export function takeSnapshot(
   outline: Outline | null,
   diff: DiffController | null,
+  lineNumbers: LineNumbers | null,
   includeOutline: boolean,
   includeColors: boolean,
+  includeLineNumbers: boolean,
 ): Snapshot {
   const page = document.getElementById('page')!;
   const pageClone = page.cloneNode(true) as HTMLElement;
@@ -136,6 +141,14 @@ export function takeSnapshot(
     tag(page, pageClone, info.leaves, 'data-mm-leaf');
     tag(page, pageClone, info.hunks, 'data-mm-hunk');
   }
+  const targets = includeLineNumbers ? lineNumbers?.targets() ?? [] : [];
+  for (const t of targets) {
+    const path = pathFrom(page, t.el);
+    const el = path && follow(pageClone, path);
+    if (!el) continue;
+    el.setAttribute('data-mm-ln', String(t.line));
+    if ((t.count ?? 1) > 1) el.setAttribute('data-mm-ln-count', String(t.count));
+  }
   cleanPage(page, pageClone, includeColors);
 
   let outlineHtml = '';
@@ -143,6 +156,15 @@ export function takeSnapshot(
   if (includeOutline && ol && info?.role !== 'original') {
     const c = ol.cloneNode(true) as HTMLElement;
     c.querySelector('.ol-close')?.remove();
+    if (includeLineNumbers) {
+      const lines = outline?.headingLines() ?? [];
+      c.querySelectorAll<HTMLElement>('.ol-item').forEach((item) => {
+        const el = item.querySelector('.ol-line');
+        if (el) el.textContent = String(lines[Number(item.dataset.idx)] ?? '');
+      });
+    } else {
+      c.querySelectorAll('.ol-line').forEach((el) => el.remove());
+    }
     c.querySelectorAll('.active').forEach((el) => el.classList.remove('active'));
     outlineHtml = c.outerHTML;
   }
@@ -170,5 +192,6 @@ export function takeSnapshot(
     outline: outlineHtml,
     diffbar: diffbarHtml,
     diff: info ? { role: info.role, otherToOwn: info.otherToOwn } : null,
+    lineNumbers: includeLineNumbers && targets.length > 0,
   };
 }

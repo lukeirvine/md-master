@@ -11,6 +11,9 @@ A Notion-style editor for Markdown files in VS Code. You never see markdown synt
 - Click the list icon in the editor title bar (or ⌃⌘O) for an **outline** of every heading. Click one to jump
   there. The heading you're reading is highlighted. Toggling it only affects that tab; newly opened files start
   the way you last left it.
+- Click the numbered-list icon (or ⌃⌘L) to show the file's **line numbers** beside each block, on the side
+  opposite the outline. Code blocks and table rows get a number per line, and the outline shows each
+  heading's line too. Like the outline, it's per tab and remembers your last choice.
 - Need the raw file? Click the `<>` icon in the editor title bar (or ⌃⌘E), or right-click the file →
   **Open as Raw Markdown**. Your cursor lands in the same spot in the raw text.
 - Back from raw: click the pencil icon in the title bar of any `.md` text editor.
@@ -23,6 +26,7 @@ side-by-side rich diff: removed content in red on the left, added content in gre
 using your theme's diff colours. Scrolling is synced, ↑/↓ in the top bar jump between changes.
 The historical side is read-only; if both sides are real files, both stay editable.
 The outline shows once, on the far right, listing the new version's headings.
+Line numbers sit on the left of each side, showing that version's own lines.
 
 This uses VS Code's proposed `customEditorDiffs` API, enabled via `~/.vscode/argv.json`:
 
@@ -38,7 +42,8 @@ but "Compare with…" between two files won't.
 Click the export icon in the editor title bar.
 
 - **HTML**: a self-contained page that looks like the editor. Pick the theme, whether to include the
-  outline, and (if the file has any) whether to keep text colors and highlights.
+  outline and line numbers (both start checked if they're showing), and (if the file has any) whether to
+  keep text colors and highlights.
 - **Raw Markdown**: a copy of the file with the color/highlight comments stripped out.
 
 ## Shortcuts
@@ -55,6 +60,7 @@ Click the export icon in the editor title bar.
 | Indent / outdent list item | Tab / ⇧Tab |
 | Turn heading / code block back into text | Backspace at its start |
 | Toggle outline sidebar | ⌃⌘O (Ctrl+Alt+O on Windows/Linux) |
+| Toggle line numbers | ⌃⌘L (Ctrl+Alt+L on Windows/Linux) |
 | Open as raw markdown | ⌃⌘E (Ctrl+Alt+E on Windows/Linux) |
 
 Markdown shortcuts work as you type: `# `, `## `, `- `, `1. `, `[] `, `> `, ` ``` `, `---`, `**bold**`, `*italic*`, `` `code` ``.

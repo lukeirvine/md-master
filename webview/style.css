@@ -1147,14 +1147,43 @@ body.diff-mode #outline {
 }
 .ol-item {
   position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 1px 0;
   padding: 4px 10px 4px calc(10px + var(--depth, 0) * 14px);
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition: background 60ms ease-in, color 60ms ease-in;
+}
+.ol-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the heading's line in the file, shown while line numbers are on */
+.ol-line {
+  display: none;
+  flex: 0 0 auto;
+  font-family: var(--mm-mono);
+  font-size: 11px;
+  font-weight: 400;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--mm-faint);
+}
+body.lines-open .ol-line {
+  display: inline;
+}
+.ol-item:hover .ol-line {
+  color: var(--mm-muted);
+}
+.ol-item.active .ol-line {
+  color: inherit;
+  opacity: 0.7;
 }
 .ol-item.ol-top {
   color: var(--mm-fg);
@@ -1223,6 +1252,78 @@ body.diff-modified.outline-open #outline {
     box-shadow: var(--mm-pop-shadow);
     border-left: none;
     border-right: none;
+  }
+}
+
+/* ============================================================ line numbers */
+
+/* A gutter on the page's edge, on the side away from the outline: right normally, left in a
+   diff (where the outline docks on the far right). Numbers are positioned by lineNumbers.ts. */
+:root {
+  --mm-gutter-width: 34px;
+  /* left side only: room for the numbers outside the block handles (42px) */
+  --mm-gutter-extra: 40px;
+}
+#page {
+  position: relative;
+}
+#gutter {
+  display: none;
+  position: absolute;
+  top: 0;
+  right: 6px;
+  width: var(--mm-gutter-width);
+  pointer-events: none;
+  user-select: none;
+}
+body.lines-open #gutter {
+  display: block;
+}
+.ln {
+  position: absolute;
+  left: 0;
+  right: 0;
+  white-space: nowrap;
+  overflow: visible;
+  /* right-aligned on both sides, so the digits line up like in a code editor */
+  text-align: right;
+  color: var(--mm-faint);
+  transition: color 60ms ease-in;
+}
+.ln-center {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ln > span {
+  font-family: var(--mm-mono);
+  font-size: 11px;
+  font-weight: 400;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+#gutter.focused .ln.active {
+  color: var(--mm-muted);
+}
+
+body.diff-mode.lines-open #page {
+  max-width: calc(var(--mm-max-width) + var(--mm-gutter-extra));
+  padding-left: calc(48px + var(--mm-gutter-extra));
+}
+body.diff-mode #gutter {
+  right: auto;
+  left: 0;
+  width: calc(var(--mm-gutter-width) + 4px);
+}
+
+@media (max-width: 600px) {
+  body.lines-open #page {
+    padding-right: 48px;
+  }
+  body.diff-mode.lines-open #page {
+    padding-right: 24px;
+    padding-left: 48px;
   }
 }
 

@@ -14,6 +14,8 @@ import { ICONS } from './blocks';
 import { MdText } from './escaping';
 import { DiffHighlight, DiffController } from './diff';
 import { Outline } from './outline';
+import { SourceLines } from './sourceLines';
+import { LineNumbers } from './lineNumbers';
 import { FindHighlight, FindBar } from './find';
 import { TextColor, TextBackground } from './colors';
 import { takeSnapshot } from './export';
@@ -38,6 +40,7 @@ let editor: Editor | null = null;
 let bubble: BubbleMenu | null = null;
 let diff: DiffController | null = null;
 let outline: Outline | null = null;
+let lineNumbers: LineNumbers | null = null;
 let readOnly = false;
 let frontmatter = '';
 let eol = '\n';
@@ -198,6 +201,7 @@ function renderFrontmatter() {
     frontmatter = `---\n${ta.value}\n${closer}\n${trailing}`;
     autosize();
     scheduleSend();
+    linesMoved();
   });
   ta.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && !['s', 'f', 'p', 'w'].includes(e.key.toLowerCase())) e.stopPropagation();
@@ -205,6 +209,12 @@ function renderFrontmatter() {
   details.addEventListener('toggle', autosize);
   details.append(summary, ta);
   fmHost.appendChild(details);
+}
+
+/** The frontmatter changed size, so every line below it moved. */
+function linesMoved() {
+  lineNumbers?.schedule();
+  outline?.schedule();
 }
 
 // ---------------------------------------------------------------- links
@@ -516,7 +526,7 @@ function loadExternal(text: string) {
   lastText = text;
   userEdited = false;
   diff?.schedule();
-  outline?.schedule();
+  linesMoved();
 }
 
 // Don't let VS Code also act on keys the editor already handled (⌘B would toggle the
@@ -560,8 +570,13 @@ window.addEventListener('message', (event) => {
       bubble = new BubbleMenu(editor);
       setupPlusButton(editor);
       diff = new DiffController(editor, splitFrontmatter, () => frontmatter, (m) => vscode.postMessage(m));
-      outline = new Outline(editor, () => vscode.postMessage({ type: 'outlineVisible', visible: false }));
+      // Once the user edits here, the file is exactly our serialization
+      const lines = new SourceLines(editor, () => ({ frontmatter, actual: userEdited ? null : lastText }));
+      outline = new Outline(editor, () => vscode.postMessage({ type: 'outlineVisible', visible: false }), lines);
+      outline.setLineNumbers(!!msg.lineNumbers);
       outline.setVisible(!!msg.outline);
+      lineNumbers = new LineNumbers(editor, lines);
+      lineNumbers.setVisible(!!msg.lineNumbers);
       new FindBar(editor);
       document.body.classList.add('ready');
       // Focus at the end of a brand-new empty doc so you can just start typing
@@ -594,6 +609,10 @@ window.addEventListener('message', (event) => {
     case 'outline':
       outline?.setVisible(!!msg.visible);
       break;
+    case 'lineNumbers':
+      lineNumbers?.setVisible(!!msg.visible);
+      outline?.setLineNumbers(!!msg.visible);
+      break;
     case 'diff':
       diff?.enable(msg.role, msg.otherText, msg.label, msg.readOnly);
       break;
@@ -604,7 +623,7 @@ window.addEventListener('message', (event) => {
       diff?.disable();
       break;
     case 'snapshot':
-      vscode.postMessage({ type: 'snapshotTaken', id: msg.id, snapshot: takeSnapshot(outline, diff, !!msg.includeOutline, msg.includeColors !== false) });
+      vscode.postMessage({ type: 'snapshotTaken', id: msg.id, snapshot: takeSnapshot(outline, diff, lineNumbers, !!msg.includeOutline, msg.includeColors !== false, !!msg.includeLineNumbers) });
       break;
     case 'syncScroll':
       diff?.syncScroll(msg.anchor, msg.frac, msg.atTop);

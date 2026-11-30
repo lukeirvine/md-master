@@ -5,6 +5,7 @@ import { stripColorComments } from '../webview/colorSyntax';
 
 export const VIEW_TYPE = 'mdMaster.editor';
 const OUTLINE_KEY = 'mdMaster.outlineVisible';
+const LINE_NUMBERS_KEY = 'mdMaster.lineNumbersVisible';
 
 type FromWebview =
   | { type: 'ready' }
@@ -26,6 +27,12 @@ interface SourcePos {
   character: number;
 }
 
+interface SnapshotOptions {
+  includeOutline: boolean;
+  includeColors: boolean;
+  includeLineNumbers: boolean;
+}
+
 /** One webview showing one document. Two sessions get paired when shown as a diff. */
 interface Session {
   document: vscode.TextDocument;
@@ -39,13 +46,15 @@ interface Session {
   /** Where the cursor is in the file's text, once any pending edits have been applied. */
   requestSelection?: () => Promise<vscode.Selection | undefined>;
   /** A static copy of the rendered page, for exporting. */
-  requestSnapshot?: (includeOutline: boolean, includeColors: boolean) => Promise<Snapshot | undefined>;
+  requestSnapshot?: (opts: SnapshotOptions) => Promise<Snapshot | undefined>;
   /** The file's text including edits the webview hasn't sent yet. */
   requestText?: () => Promise<string>;
   /** Folder that relative image paths resolve against. */
   imageDir: vscode.Uri;
   /** Whether this editor's outline sidebar is open. A diff's two sides share one value. */
   outlineVisible: boolean;
+  /** Whether this editor shows the file's line numbers. A diff's two sides share one value. */
+  lineNumbersVisible: boolean;
 }
 
 function getNonce() {
@@ -123,6 +132,21 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       if (t.ready) t.post({ type: 'outline', visible });
     }
     void this.context.globalState.update(OUTLINE_KEY, visible);
+  }
+
+  /** Toggle the line numbers of the editor the command came from, like the outline. */
+  toggleLineNumbers(uri?: vscode.Uri) {
+    const s = this.currentSession(uri);
+    if (s) this.setLineNumbersVisible(s, !s.lineNumbersVisible);
+  }
+
+  private setLineNumbersVisible(s: Session, visible: boolean) {
+    for (const t of [s, s.partner]) {
+      if (!t) continue;
+      t.lineNumbersVisible = visible;
+      if (t.ready) t.post({ type: 'lineNumbers', visible });
+    }
+    void this.context.globalState.update(LINE_NUMBERS_KEY, visible);
   }
 
   /** The cursor of the MD Master editor for `uri`, if that editor is the active tab. */
@@ -205,6 +229,11 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       description: isDiff ? 'On the right, like here' : undefined,
       picked: session.outlineVisible,
     };
+    const linesOption: vscode.QuickPickItem = {
+      label: 'Include line numbers',
+      description: isDiff ? "Each side's own file lines" : 'The source file\'s lines, beside each block',
+      picked: session.lineNumbersVisible,
+    };
     // Only offered when there's something to strip
     const hasColors = [session, session.partner].some((s) => s && /<!--mm:/.test(s.document.getText()));
     const colorsOption: vscode.QuickPickItem = {
@@ -212,7 +241,8 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       description: 'Off: exported as plain text',
       picked: true,
     };
-    const options = await vscode.window.showQuickPick(hasColors ? [outlineOption, colorsOption] : [outlineOption], {
+    const choices = hasColors ? [outlineOption, linesOption, colorsOption] : [outlineOption, linesOption];
+    const options = await vscode.window.showQuickPick(choices, {
       title: 'Export to HTML: Options',
       placeHolder: 'Check the options you want, then press Enter',
       canPickMany: true,
@@ -220,6 +250,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     if (!options) return;
     const includeOutline = options.includes(outlineOption);
     const includeColors = options.includes(colorsOption);
+    const includeLineNumbers = options.includes(linesOption);
 
     const name = path.basename(session.document.uri.path).replace(/\.(md|markdown)$/i, '');
     const realDir = session.imageDir.scheme === 'file' ? session.imageDir : vscode.workspace.workspaceFolders?.[0]?.uri;
@@ -240,7 +271,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         );
         const css = Buffer.from(cssBytes).toString('utf8');
         const pane = async (s: Session): Promise<ExportPane | undefined> => {
-          const snapshot = await s.requestSnapshot?.(includeOutline, includeColors);
+          const snapshot = await s.requestSnapshot?.({ includeOutline, includeColors, includeLineNumbers });
           return snapshot && { snapshot, imageDir: s.imageDir };
         };
         if (isDiff) {
@@ -330,10 +361,14 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     modified.partner = original;
     original.role = 'original';
     modified.role = 'modified';
-    // One outline for the pair: follow the side that shows it
+    // One outline (and one line-number setting) for the pair: follow the modified side
     if (original.outlineVisible !== modified.outlineVisible) {
       original.outlineVisible = modified.outlineVisible;
       if (original.ready) original.post({ type: 'outline', visible: original.outlineVisible });
+    }
+    if (original.lineNumbersVisible !== modified.lineNumbersVisible) {
+      original.lineNumbersVisible = modified.lineNumbersVisible;
+      if (original.ready) original.post({ type: 'lineNumbers', visible: original.lineNumbersVisible });
     }
     this.sendDiff(original);
     this.sendDiff(modified);
@@ -400,6 +435,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         return git ? vscode.Uri.joinPath(vscode.Uri.file(git.path), '..') : docDir;
       })(),
       outlineVisible: this.context.globalState.get<boolean>(OUTLINE_KEY, false),
+      lineNumbersVisible: this.context.globalState.get<boolean>(LINE_NUMBERS_KEY, false),
     };
     this.sessions.add(session);
     const post = session.post;
@@ -478,7 +514,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
 
     let snapshotId = 0;
     const snapshotWaiters = new Map<number, (s: Snapshot | undefined) => void>();
-    session.requestSnapshot = (includeOutline, includeColors) =>
+    session.requestSnapshot = (opts) =>
       new Promise<Snapshot | undefined>((resolve) => {
         const id = ++snapshotId;
         const timer = setTimeout(() => {
@@ -489,7 +525,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
           clearTimeout(timer);
           resolve(snap);
         });
-        post({ type: 'snapshot', id, includeOutline, includeColors });
+        post({ type: 'snapshot', id, ...opts });
       });
 
     session.requestText = async () => {
@@ -511,6 +547,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
               fileName: path.basename(document.uri.path),
               readOnly: session.readOnly,
               outline: session.outlineVisible,
+              lineNumbers: session.lineNumbersVisible,
             });
             this.sendDiff(session);
             break;

@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import type { Snapshot } from '../webview/export';
 import { applyTheme, type ExportTheme } from './exportThemes';
+import { drawLineNumbers } from '../webview/gutterLayout';
 
 export type { Snapshot, ExportTheme };
 
@@ -195,6 +196,36 @@ function paneRuntime() {
   });
 }
 
+/**
+ * Line numbers in the exported page: the elements were tagged with their file lines, and the
+ * numbers are laid out here (like in the editor) so they stay aligned at any window width.
+ * Serialized with toString(); `draw` is `drawLineNumbers`, passed in the same way.
+ */
+function lineNumbersRuntime(draw: typeof drawLineNumbers) {
+  const page = document.getElementById('page');
+  if (!page) return;
+  const gutter = document.createElement('div');
+  gutter.id = 'gutter';
+  gutter.setAttribute('aria-hidden', 'true');
+  page.appendChild(gutter);
+  const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-mm-ln]')).map((el) => ({
+    el,
+    line: Number(el.dataset.mmLn),
+    count: Number(el.dataset.mmLnCount || 1),
+  }));
+  let raf = 0;
+  const redraw = () => {
+    if (!raf) raf = requestAnimationFrame(() => ((raf = 0), draw(page, gutter, targets)));
+  };
+  draw(page, gutter, targets);
+  // Wrapping changes with the window width, and images / fonts load after the first layout
+  const ro = new ResizeObserver(redraw);
+  ro.observe(page);
+  const doc = page.querySelector('.ProseMirror');
+  if (doc) ro.observe(doc);
+  document.fonts?.ready.then(redraw);
+}
+
 /** Parent page of a diff export: relays scroll positions between the two panes. */
 function splitRuntime() {
   const frames = Array.from(document.querySelectorAll('iframe'));
@@ -216,7 +247,10 @@ function attrs(snapshot: Snapshot, extra: string[]): string {
 }
 
 function paneDocument(snapshot: Snapshot, css: string, title: string): string {
-  const extra = snapshot.outline ? ['outline-open'] : [];
+  const extra = [...(snapshot.outline ? ['outline-open'] : []), ...(snapshot.lineNumbers ? ['lines-open'] : [])];
+  const linesScript = snapshot.lineNumbers
+    ? `<script>(${lineNumbersRuntime.toString()})(${drawLineNumbers.toString()});</script>\n`
+    : '';
   const diffData = snapshot.diff
     ? `<script type="application/json" id="mm-diff">${JSON.stringify(snapshot.diff.otherToOwn)}</script>\n`
     : '';
@@ -235,7 +269,7 @@ function paneDocument(snapshot: Snapshot, css: string, title: string): string {
 ${snapshot.diffbar}
 ${snapshot.page}
 ${snapshot.outline}
-${diffData}<script>(${paneRuntime.toString()})();</script>
+${diffData}${linesScript}<script>(${paneRuntime.toString()})();</script>
 </body>
 </html>
 `;
