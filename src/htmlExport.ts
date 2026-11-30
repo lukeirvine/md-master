@@ -152,14 +152,43 @@ function paneRuntime() {
   document.querySelectorAll<HTMLElement>('[data-mm-leaf]').forEach((el) => (leaves[Number(el.dataset.mmLeaf)] = el));
   const hunks = Array.from(document.querySelectorAll<HTMLElement>('[data-mm-hunk]'));
 
+  // Same as the editor: "n of N changes" while on a change reached with the arrows
+  const count = bar?.querySelector<HTMLElement>('.db-count');
+  const allText = count?.textContent ?? '';
+  let current: number | null = null;
+  let navY = 0;
+  const showCount = () => {
+    if (count) count.textContent = current === null ? allText : `${current + 1} of ${hunks.length} changes`;
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (current !== null && Math.abs(window.scrollY - navY) > 2) {
+        current = null;
+        showCount();
+      }
+    },
+    { passive: true },
+  );
   bar?.querySelectorAll<HTMLElement>('[data-mm-dir]').forEach((b) =>
     b.addEventListener('click', () => {
+      const n = hunks.length;
+      if (!n) return;
       const dir = Number(b.dataset.mmDir);
       const line = inset() + window.innerHeight * 0.25;
       const tops = hunks.map((h) => h.getBoundingClientRect().top);
-      let target = dir === 1 ? tops.find((t) => t > line + 4) : [...tops].reverse().find((t) => t < line - 4);
-      if (target === undefined) target = dir === 1 ? tops[0] : tops[tops.length - 1];
-      if (target !== undefined) window.scrollBy({ top: target - line });
+      let idx: number;
+      if (current !== null) idx = (current + dir + n) % n;
+      else {
+        const fwd = tops.findIndex((t) => t > line + 4);
+        let back = -1;
+        for (let i = n - 1; i >= 0 && back < 0; i--) if (tops[i] < line - 4) back = i;
+        idx = dir === 1 ? (fwd >= 0 ? fwd : 0) : back >= 0 ? back : n - 1;
+      }
+      window.scrollBy({ top: tops[idx] - line });
+      current = idx;
+      navY = window.scrollY;
+      showCount();
     }),
   );
 

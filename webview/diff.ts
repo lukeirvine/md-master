@@ -143,6 +143,10 @@ export class DiffController {
   private scrollRaf = 0;
   private bar = document.getElementById('diffbar')!;
   private countEl: HTMLElement | null = null;
+  private total = 0;
+  /** Hunk last jumped to with the arrows; null once the user scrolls away from it. */
+  private current: number | null = null;
+  private navScrollY = 0;
 
   constructor(
     private editor: Editor,
@@ -151,6 +155,16 @@ export class DiffController {
     private post: (msg: unknown) => void,
   ) {
     window.addEventListener('scroll', () => this.onScroll(), { passive: true });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (this.current !== null && Math.abs(window.scrollY - this.navScrollY) > 2) {
+          this.current = null;
+          this.renderCount();
+        }
+      },
+      { passive: true },
+    );
   }
 
   get active() {
@@ -350,7 +364,17 @@ export class DiffController {
   }
 
   private updateCount(n: number) {
-    if (this.countEl) this.countEl.textContent = n === 0 ? 'No changes' : n === 1 ? '1 change' : `${n} changes`;
+    if (n !== this.total) this.current = null;
+    this.total = n;
+    this.renderCount();
+  }
+
+  private renderCount() {
+    if (!this.countEl) return;
+    const n = this.total;
+    const all = n === 0 ? 'No changes' : n === 1 ? '1 change' : `${n} changes`;
+    this.countEl.dataset.total = all; // the HTML export starts from the plain count
+    this.countEl.textContent = this.current === null ? all : `${this.current + 1} of ${n} changes`;
   }
 
   private barHeight() {
@@ -369,14 +393,27 @@ export class DiffController {
   }
 
   private go(dir: 1 | -1) {
+    const n = this.hunks.length;
+    if (!n) return;
     const line = this.barHeight() + window.innerHeight * 0.25;
-    const tops = this.hunks.map((p) => this.topOf(p)).filter((t): t is number => t !== null);
-    let target: number | undefined;
-    if (dir === 1) target = tops.find((t) => t > line + 4);
-    else target = [...tops].reverse().find((t) => t < line - 4);
-    if (target === undefined) target = dir === 1 ? tops[0] : tops[tops.length - 1];
-    if (target === undefined) return;
+    const tops = this.hunks.map((p) => this.topOf(p));
+    let idx: number;
+    if (this.current !== null) {
+      // Step from the change we're on, so changes that can't scroll up to the line (near the
+      // end of the doc) are still reached one by one
+      idx = (this.current + dir + n) % n;
+    } else {
+      const fwd = tops.findIndex((t) => t !== null && t > line + 4);
+      let back = -1;
+      for (let i = n - 1; i >= 0 && back < 0; i--) if (tops[i] !== null && tops[i]! < line - 4) back = i;
+      idx = dir === 1 ? (fwd >= 0 ? fwd : 0) : back >= 0 ? back : n - 1;
+    }
+    const target = tops[idx];
+    if (target === null) return;
     window.scrollBy({ top: target - line });
+    this.current = idx;
+    this.navScrollY = window.scrollY;
+    this.renderCount();
   }
 
   // ---------------------------------------------------------------- scroll sync

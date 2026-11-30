@@ -174,6 +174,8 @@ export function takeSnapshot(
   if (info && bar && !bar.hidden) {
     const c = bar.cloneNode(true) as HTMLElement;
     c.querySelector('.db-badge')?.remove();
+    const count = c.querySelector<HTMLElement>('.db-count');
+    if (count?.dataset.total) count.textContent = count.dataset.total;
     c.querySelectorAll('.db-btn').forEach((b, i) => b.setAttribute('data-mm-dir', i === 0 ? '-1' : '1'));
     diffbarHtml = c.outerHTML;
   }
