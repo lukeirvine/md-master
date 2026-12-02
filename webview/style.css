@@ -43,6 +43,18 @@
   --mm-pink-bg: #faf1f5;
   --mm-red: #d44c47;
   --mm-red-bg: #fdebec;
+  /* syntax colors */
+  --mm-syn-comment: #008000;
+  --mm-syn-keyword: #0000ff;
+  --mm-syn-string: #a31515;
+  --mm-syn-number: #098658;
+  --mm-syn-regexp: #811f3f;
+  --mm-syn-function: #795e26;
+  --mm-syn-type: #267f99;
+  --mm-syn-variable: #001080;
+  --mm-syn-tag: #800000;
+  --mm-syn-attribute: #e50000;
+  --mm-syn-meta: #af00db;
 }
 
 body.vscode-dark,
@@ -81,6 +93,17 @@ body.vscode-high-contrast:not(.vscode-high-contrast-light) {
   --mm-pink-bg: #4e2c3c;
   --mm-red: #df5452;
   --mm-red-bg: #522e2a;
+  --mm-syn-comment: #6a9955;
+  --mm-syn-keyword: #569cd6;
+  --mm-syn-string: #ce9178;
+  --mm-syn-number: #b5cea8;
+  --mm-syn-regexp: #d16969;
+  --mm-syn-function: #dcdcaa;
+  --mm-syn-type: #4ec9b0;
+  --mm-syn-variable: #9cdcfe;
+  --mm-syn-tag: #569cd6;
+  --mm-syn-attribute: #9cdcfe;
+  --mm-syn-meta: #c586c0;
 }
 
 /* ============================================================ page */
@@ -245,6 +268,132 @@ body.mod-down .ProseMirror a {
   padding: 0;
   font-size: inherit;
   border-radius: 0;
+}
+
+/* code block wrapper (holds the language picker) */
+.ProseMirror .mm-code {
+  position: relative;
+  margin: 6px 0;
+}
+.ProseMirror .mm-code > pre {
+  margin: 0;
+}
+.mm-code-lang {
+  all: unset;
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px 1px 6px;
+  border-radius: 4px;
+  font-family: var(--mm-font);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mm-muted);
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 90ms ease-out, background 60ms ease-in;
+}
+.mm-code:hover .mm-code-lang,
+.mm-code.picking .mm-code-lang {
+  opacity: 1;
+}
+.mm-code-lang:hover,
+.mm-code.picking .mm-code-lang {
+  background: var(--mm-hover);
+}
+.mm-code-lang svg {
+  opacity: 0.8;
+}
+/* read-only (diff panes, exports): just name the language, if there is one */
+body.readonly .mm-code-lang {
+  cursor: default;
+  background: none;
+}
+body.readonly .mm-code-lang svg,
+body.readonly .mm-code-lang.empty {
+  display: none;
+}
+
+/* language picker */
+.lang-menu {
+  width: 220px;
+  padding: 6px 0 4px;
+}
+.lang-menu input {
+  display: block;
+  width: calc(100% - 12px);
+  height: 28px;
+  margin: 0 6px 4px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--mm-border);
+  background: var(--mm-hover);
+  color: var(--mm-fg);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.lang-menu input:focus {
+  border-color: var(--mm-accent);
+  box-shadow: 0 0 0 2px var(--mm-selection);
+}
+.lang-list {
+  max-height: min(300px, 50vh);
+  overflow-y: auto;
+}
+
+/* syntax colors (VS Code's Light+ / Dark+ token colors; webviews don't get the theme's) */
+.ProseMirror pre :is(.hljs-comment, .hljs-quote) {
+  color: var(--mm-syn-comment);
+}
+.ProseMirror pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-doctag, .hljs-meta .hljs-keyword) {
+  color: var(--mm-syn-keyword);
+}
+.ProseMirror pre :is(.hljs-string, .hljs-meta .hljs-string, .hljs-char, .hljs-template-tag, .hljs-addition) {
+  color: var(--mm-syn-string);
+}
+.ProseMirror pre :is(.hljs-number, .hljs-symbol, .hljs-bullet) {
+  color: var(--mm-syn-number);
+}
+.ProseMirror pre :is(.hljs-regexp, .hljs-link, .hljs-deletion) {
+  color: var(--mm-syn-regexp);
+}
+.ProseMirror pre :is(.hljs-title, .hljs-section) {
+  color: var(--mm-syn-function);
+}
+.ProseMirror pre :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-title.class_.inherited__) {
+  color: var(--mm-syn-type);
+}
+.ProseMirror pre :is(.hljs-variable, .hljs-template-variable, .hljs-params, .hljs-property, .hljs-attr) {
+  color: var(--mm-syn-variable);
+}
+.ProseMirror pre :is(.hljs-variable.language_, .hljs-variable.constant_) {
+  color: var(--mm-syn-keyword);
+}
+.ProseMirror pre :is(.hljs-tag, .hljs-name, .hljs-selector-id, .hljs-selector-class, .hljs-selector-pseudo) {
+  color: var(--mm-syn-tag);
+}
+.ProseMirror pre :is(.hljs-attribute, .hljs-selector-attr) {
+  color: var(--mm-syn-attribute);
+}
+.ProseMirror pre :is(.hljs-subst, .hljs-operator, .hljs-punctuation) {
+  color: inherit;
+}
+.ProseMirror pre .hljs-meta {
+  color: var(--mm-syn-meta);
+}
+.ProseMirror pre .hljs-section,
+.ProseMirror pre .hljs-strong {
+  font-weight: 600;
+}
+.ProseMirror pre .hljs-emphasis {
+  font-style: italic;
 }
 
 .ProseMirror blockquote {
@@ -447,7 +596,7 @@ body.mod-down .ProseMirror a {
 .ProseMirror h3.ProseMirror-selectednode,
 .ProseMirror li.ProseMirror-selectednode,
 .ProseMirror blockquote.ProseMirror-selectednode,
-.ProseMirror pre.ProseMirror-selectednode {
+.ProseMirror .mm-code.ProseMirror-selectednode > pre {
   background: var(--mm-selection);
   border-radius: 3px;
   outline: none;

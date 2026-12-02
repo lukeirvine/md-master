@@ -8,6 +8,9 @@ A Notion-style editor for Markdown files in VS Code. You never see markdown synt
 - Highlight text to get the formatting toolbar (turn into, link, bold, italic, strike, code, color).
 - Type `/` on a new line for the block menu.
 - Hover a block for the `+` (add block below) and `⋮⋮` (drag to move) handles.
+- Code blocks get syntax coloring. Hover one and click the language label in its top-left corner to pick a
+  language (or type ` ```ts ` to start one). The language is saved after the fence, as usual. Blocks with no
+  language, or one MD Master can't color, stay plain.
 - Click the list icon in the editor title bar (or ⌃⌘O) for an **outline** of every heading. Click one to jump
   there. The heading you're reading is highlighted. Toggling it only affects that tab; newly opened files start
   the way you last left it.
@@ -88,6 +91,20 @@ link colour), so they match the rest of VS Code.
 - Pasted or dropped images are saved to `./assets/` next to the file.
 - On first edit, the file's markdown style gets normalized (e.g. `*` bullets become `-`).
 - Files you can't write to (e.g. an old git revision) open read-only.
+
+## Claude Code skill
+
+[skills/md-master-colors](skills/md-master-colors/SKILL.md) teaches Claude Code the color and highlight
+syntax above, so it can write colored text into your markdown files. To install it for all your
+projects:
+
+```sh
+mkdir -p ~/.claude/skills && cp -r skills/md-master-colors ~/.claude/skills/
+```
+
+Claude then uses it on its own when you ask it to color or highlight text in a `.md` file, or you can
+run `/md-master-colors`. To install it for one project only, copy it into that project's
+`.claude/skills/` instead.
 
 ## Develop
 

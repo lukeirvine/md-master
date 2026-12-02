@@ -18,6 +18,7 @@ import { SourceLines } from './sourceLines';
 import { LineNumbers } from './lineNumbers';
 import { FindHighlight, FindBar } from './find';
 import { TextColor, TextBackground } from './colors';
+import { MdCodeBlock } from './codeBlock';
 import { takeSnapshot } from './export';
 import { diffChars } from 'diff';
 
@@ -398,11 +399,13 @@ function createEditor(body: string) {
           HTMLAttributes: { rel: null, target: null },
         },
         underline: false, // not representable in markdown
+        codeBlock: false, // replaced by MdCodeBlock (syntax coloring + language picker)
         text: false, // replaced by MdText (gentler escaping)
         heading: { levels: [1, 2, 3, 4, 5, 6] },
         dropcursor: { color: 'var(--mm-accent)', width: 3 },
       }),
       MdText,
+      MdCodeBlock,
       TaskList,
       TaskItem.configure({ nested: true }),
       TightTaskLists,
