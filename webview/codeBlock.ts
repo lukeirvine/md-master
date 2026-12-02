@@ -70,7 +70,7 @@ const LANGUAGES: Lang[] = [
   { id: 'yaml', label: 'YAML', aliases: ['yml'] },
 ];
 
-function findLang(language: string | null | undefined): Lang | undefined {
+export function findLang(language: string | null | undefined): Lang | undefined {
   const l = (language ?? '').toLowerCase();
   return LANGUAGES.find((x) => x.id === l || x.aliases?.includes(l));
 }
@@ -264,6 +264,10 @@ export const MdCodeBlock = CodeBlockLowlight.extend({
       button.insertAdjacentHTML('beforeend', ICONS.chevron);
 
       const pre = document.createElement('pre');
+      // Code isn't prose: no red squiggles or autocorrect
+      pre.spellcheck = false;
+      pre.setAttribute('autocorrect', 'off');
+      pre.setAttribute('autocapitalize', 'off');
       const code = document.createElement('code');
       pre.appendChild(code);
       dom.append(button, pre);

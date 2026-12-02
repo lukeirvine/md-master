@@ -19,6 +19,7 @@ import { LineNumbers } from './lineNumbers';
 import { FindHighlight, FindBar } from './find';
 import { TextColor, TextBackground } from './colors';
 import { MdCodeBlock } from './codeBlock';
+import { CodeEditing } from './codeEditing';
 import { takeSnapshot } from './export';
 import { diffChars } from 'diff';
 
@@ -406,6 +407,7 @@ function createEditor(body: string) {
       }),
       MdText,
       MdCodeBlock,
+      CodeEditing,
       TaskList,
       TaskItem.configure({ nested: true }),
       TightTaskLists,

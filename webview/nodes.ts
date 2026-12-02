@@ -189,9 +189,8 @@ export const NotionKeys = Extension.create<{ onLink: () => void }>({
         }
         return editor.commands.toggleTaskList();
       },
-      // Keep Tab inside the editor instead of moving focus away
+      // Keep Tab inside the editor instead of moving focus away (code blocks: see CodeEditing)
       Tab: ({ editor }) => {
-        if (editor.isActive('codeBlock')) return editor.commands.insertContent('  ');
         if (editor.can().sinkListItem('listItem')) return editor.commands.sinkListItem('listItem');
         if (editor.can().sinkListItem('taskItem')) return editor.commands.sinkListItem('taskItem');
         return true;

@@ -10,7 +10,8 @@ A Notion-style editor for Markdown files in VS Code. You never see markdown synt
 - Hover a block for the `+` (add block below) and `⋮⋮` (drag to move) handles.
 - Code blocks get syntax coloring. Hover one and click the language label in its top-left corner to pick a
   language (or type ` ```ts ` to start one). The language is saved after the fence, as usual. Blocks with no
-  language, or one MD Master can't color, stay plain.
+  language, or one MD Master can't color, stay plain. Typing in one works like VS Code: Enter keeps the
+  indentation, and brackets and quotes close themselves (type the closer to step over it).
 - Click the list icon in the editor title bar (or ⌃⌘O) for an **outline** of every heading. Click one to jump
   there. The heading you're reading is highlighted. Toggling it only affects that tab; newly opened files start
   the way you last left it.
@@ -62,6 +63,9 @@ Click the export icon in the editor title bar.
 | Open link | ⌘+click |
 | Indent / outdent list item | Tab / ⇧Tab |
 | Turn heading / code block back into text | Backspace at its start |
+| Code block: indent / outdent line(s) | Tab / ⇧Tab |
+| Code block: toggle comment on line(s) | ⌘/ |
+| Code block: exit to a new paragraph below | ⌘Enter (or Enter three times at the end) |
 | Toggle outline sidebar | ⌃⌘O (Ctrl+Alt+O on Windows/Linux) |
 | Toggle line numbers | ⌃⌘L (Ctrl+Alt+L on Windows/Linux) |
 | Open as raw markdown | ⌃⌘E (Ctrl+Alt+E on Windows/Linux) |
