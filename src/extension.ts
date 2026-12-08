@@ -43,6 +43,10 @@ export function activate(context: vscode.ExtensionContext) {
       provider.export(uri instanceof vscode.Uri ? uri : undefined),
     ),
 
+    vscode.commands.registerCommand('mdMaster.mentionInClaude', (uri?: vscode.Uri) =>
+      provider.mentionInClaude(uri instanceof vscode.Uri ? uri : undefined),
+    ),
+
     vscode.commands.registerCommand('mdMaster.openEditor', async (uri?: vscode.Uri) => {
       const target = resolveTargetUri(uri);
       if (!target) return;

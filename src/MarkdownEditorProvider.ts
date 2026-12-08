@@ -6,6 +6,15 @@ import { stripColorComments } from '../webview/colorSyntax';
 export const VIEW_TYPE = 'mdMaster.editor';
 const OUTLINE_KEY = 'mdMaster.outlineVisible';
 const LINE_NUMBERS_KEY = 'mdMaster.lineNumbersVisible';
+/** Context key: an MD Master editor has keyboard focus (not just the active tab). */
+const FOCUSED_CONTEXT = 'mdMaster.focused';
+/** Claude Code's ⌥K command; it reads the active text editor's file and selection. */
+const CLAUDE_MENTION_COMMAND = 'claude-vscode.insertAtMention';
+/**
+ * Read-only copies of files, shown for a moment so Claude Code can read a selection from them.
+ * Same path as the real file, so the mention names the real file.
+ */
+const MENTION_SCHEME = 'mdmaster-mention';
 
 type FromWebview =
   | { type: 'ready' }
@@ -16,6 +25,7 @@ type FromWebview =
   | { type: 'pasteImage'; id: number; data: string; ext: string }
   | { type: 'openRaw' }
   | { type: 'outlineVisible'; visible: boolean }
+  | { type: 'focus'; focused: boolean }
   | { type: 'cursorAt'; id: number; selection: { anchor: SourcePos; head: SourcePos } | null }
   | { type: 'scroll'; anchor: number; frac: number; atTop: boolean }
   | { type: 'snapshotTaken'; id: number; snapshot: Snapshot };
@@ -55,6 +65,8 @@ interface Session {
   outlineVisible: boolean;
   /** Whether this editor shows the file's line numbers. A diff's two sides share one value. */
   lineNumbersVisible: boolean;
+  /** Whether the webview has keyboard focus. */
+  focused: boolean;
 }
 
 function getNonce() {
@@ -109,11 +121,17 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: true,
       }),
+      vscode.workspace.registerTextDocumentContentProvider(MENTION_SCHEME, {
+        provideTextDocumentContent: (uri) => provider.mentionTexts.get(uri.toString()) ?? '',
+      }),
     );
     return provider;
   }
 
   private sessions = new Set<Session>();
+  /** Text of each MENTION_SCHEME document while it's shown. */
+  private mentionTexts = new Map<string, string>();
+  private mentionCount = 0;
 
   /** Toggle the outline of the editor the command came from (its tab's button or the focused one). */
   toggleOutline(uri?: vscode.Uri) {
@@ -157,6 +175,52 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       }
     }
     return undefined;
+  }
+
+  private updateFocusedContext() {
+    const focused = [...this.sessions].some((s) => s.focused);
+    void vscode.commands.executeCommand('setContext', FOCUSED_CONTEXT, focused);
+  }
+
+  /**
+   * ⌥K: @-mention the file in Claude Code's chat, with the selected lines if there's a selection,
+   * the same as Claude Code's own ⌥K in a text editor.
+   */
+  async mentionInClaude(uri?: vscode.Uri) {
+    const s = this.currentSession(uri);
+    if (!s) return;
+    if (!vscode.extensions.getExtension('anthropic.claude-code')) {
+      vscode.window.showWarningMessage('MD Master: install the Claude Code extension to @-mention files in Claude.');
+      return;
+    }
+    const sel = await s.requestSelection?.();
+    if (!sel || sel.isEmpty) {
+      // Whole file: Claude Code takes a URI for that, no text editor needed.
+      await vscode.commands.executeCommand('claude-vscode.addToChat', s.document.uri);
+      return;
+    }
+    // Claude Code only reads line ranges from the active text editor. Briefly show a read-only
+    // copy of the file in this tab group with the same selection, run its command, then close the
+    // copy. Opening the real file as text instead would ask to save it on close if it had unsaved
+    // changes. Claude Code takes the path from the document's fileName, which is the real file's.
+    const column = s.panel.viewColumn;
+    // A fresh query each time: VS Code keeps closed documents around for a while and would
+    // otherwise reuse an old copy's text, cutting off a selection past its end.
+    const copy = vscode.Uri.from({ scheme: MENTION_SCHEME, path: s.document.uri.path, query: String(++this.mentionCount) });
+    const key = copy.toString();
+    this.mentionTexts.set(key, s.document.getText());
+    try {
+      const doc = await vscode.workspace.openTextDocument(copy);
+      // preview: false, or the copy would replace the MD Master tab if that's a preview tab.
+      await vscode.window.showTextDocument(doc, { viewColumn: column, preview: false, selection: sel });
+      await vscode.commands.executeCommand(CLAUDE_MENTION_COMMAND);
+    } finally {
+      const tabs = vscode.window.tabGroups.all.flatMap((g) =>
+        g.tabs.filter((t) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === key),
+      );
+      if (tabs.length) await vscode.window.tabGroups.close(tabs, true);
+      this.mentionTexts.delete(key);
+    }
   }
 
   constructor(private readonly context: vscode.ExtensionContext) {
@@ -436,6 +500,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       })(),
       outlineVisible: this.context.globalState.get<boolean>(OUTLINE_KEY, false),
       lineNumbersVisible: this.context.globalState.get<boolean>(LINE_NUMBERS_KEY, false),
+      focused: false,
     };
     this.sessions.add(session);
     const post = session.post;
@@ -586,6 +651,10 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
           case 'outlineVisible':
             this.setOutlineVisible(session, msg.visible);
             break;
+          case 'focus':
+            session.focused = msg.focused;
+            this.updateFocusedContext();
+            break;
           case 'snapshotTaken':
             snapshotWaiters.get(msg.id)?.(msg.snapshot);
             snapshotWaiters.delete(msg.id);
@@ -632,6 +701,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
     panel.onDidDispose(() => {
       disposables.forEach((d) => d.dispose());
       this.sessions.delete(session);
+      if (session.focused) this.updateFocusedContext();
       const partner = session.partner;
       if (partner) {
         partner.partner = undefined;

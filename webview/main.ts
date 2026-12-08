@@ -540,6 +540,18 @@ document.getElementById('page')!.addEventListener('keydown', (e) => {
   if (e.defaultPrevented) e.stopPropagation();
 });
 
+// ⌥K is VS Code's "@-mention in Claude Code" (handled by the extension host). Keep the Mac's
+// ⌥K character (˚) out of the page; the key still reaches VS Code. On `window`, after #page's
+// handler above, so that one doesn't swallow the key.
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyK' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) e.preventDefault();
+});
+
+// Lets VS Code tell when this editor has keyboard focus, for keybindings like ⌥K.
+const postFocus = () => vscode.postMessage({ type: 'focus', focused: document.hasFocus() });
+window.addEventListener('focus', postFocus);
+window.addEventListener('blur', postFocus);
+
 // Clicking the empty space below the last block puts the cursor at the end (like Notion)
 document.getElementById('page')!.addEventListener('mousedown', (e) => {
   if (!editor) return;
@@ -637,3 +649,4 @@ window.addEventListener('message', (event) => {
 });
 
 vscode.postMessage({ type: 'ready' });
+postFocus();

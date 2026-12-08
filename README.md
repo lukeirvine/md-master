@@ -69,6 +69,7 @@ Click the export icon in the editor title bar.
 | Toggle outline sidebar | ⌃⌘O (Ctrl+Alt+O on Windows/Linux) |
 | Toggle line numbers | ⌃⌘L (Ctrl+Alt+L on Windows/Linux) |
 | Open as raw markdown | ⌃⌘E (Ctrl+Alt+E on Windows/Linux) |
+| @-mention the file (or selected lines) in Claude Code | ⌥K (Alt+K on Windows/Linux) |
 
 Markdown shortcuts work as you type: `# `, `## `, `- `, `1. `, `[] `, `> `, ` ``` `, `---`, `**bold**`, `*italic*`, `` `code` ``.
 

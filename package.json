@@ -59,6 +59,11 @@
         "icon": "$(export)"
       },
       {
+        "command": "mdMaster.mentionInClaude",
+        "title": "Insert @-Mention in Claude Code",
+        "category": "MD Master"
+      },
+      {
         "command": "mdMaster.openEditor",
         "title": "Open in MD Master",
         "category": "MD Master",
@@ -83,6 +88,11 @@
         "key": "ctrl+alt+l",
         "mac": "ctrl+cmd+l",
         "when": "activeCustomEditorId == mdMaster.editor"
+      },
+      {
+        "command": "mdMaster.mentionInClaude",
+        "key": "alt+k",
+        "when": "mdMaster.focused && activeCustomEditorId == mdMaster.editor"
       }
     ],
     "menus": {
@@ -131,6 +141,10 @@
         },
         {
           "command": "mdMaster.export",
+          "when": "activeCustomEditorId == mdMaster.editor"
+        },
+        {
+          "command": "mdMaster.mentionInClaude",
           "when": "activeCustomEditorId == mdMaster.editor"
         }
       ]
