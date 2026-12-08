@@ -246,6 +246,24 @@ class LanguagePicker {
 
 let picker: LanguagePicker | null = null;
 
+/** Puts text on the clipboard; false if the webview wouldn't allow it. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older webviews: the legacy way, through a hidden textarea
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
 // ---------------------------------------------------------------- the node
 
 export const MdCodeBlock = CodeBlockLowlight.extend({
@@ -270,7 +288,17 @@ export const MdCodeBlock = CodeBlockLowlight.extend({
       pre.setAttribute('autocapitalize', 'off');
       const code = document.createElement('code');
       pre.appendChild(code);
-      dom.append(button, pre);
+
+      // Both icons live in the button; the `mm-copied` class swaps them (the HTML export's
+      // script does the same, so the button works there too)
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'mm-code-copy';
+      copy.contentEditable = 'false';
+      copy.tabIndex = -1;
+      copy.title = 'Copy code';
+      copy.innerHTML = ICONS.copy + ICONS.check;
+      dom.append(button, copy, pre);
 
       let current: PmNode = node;
       const render = () => {
@@ -309,6 +337,20 @@ export const MdCodeBlock = CodeBlockLowlight.extend({
         );
       });
 
+      // Copying shouldn't move the caret or select the block
+      copy.addEventListener('mousedown', (e) => e.preventDefault());
+      let copiedTimer = 0;
+      copy.addEventListener('click', async () => {
+        if (!(await copyText(current.textContent))) return;
+        copy.classList.add('mm-copied');
+        copy.title = 'Copied!';
+        clearTimeout(copiedTimer);
+        copiedTimer = window.setTimeout(() => {
+          copy.classList.remove('mm-copied');
+          copy.title = 'Copy code';
+        }, 1500);
+      });
+
       return {
         dom,
         contentDOM: code,
@@ -318,8 +360,8 @@ export const MdCodeBlock = CodeBlockLowlight.extend({
           render();
           return true;
         },
-        // The button isn't document content: ProseMirror shouldn't react to it
-        stopEvent: (e) => button.contains(e.target as Node),
+        // The buttons aren't document content: ProseMirror shouldn't react to them
+        stopEvent: (e) => button.contains(e.target as Node) || copy.contains(e.target as Node),
         ignoreMutation: (m) => m.type !== 'selection' && !code.contains(m.target),
       };
     };

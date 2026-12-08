@@ -319,6 +319,40 @@ body.readonly .mm-code-lang.empty {
   display: none;
 }
 
+/* copy button (top-right of a code block); shows a checkmark for a moment after copying */
+.mm-code-copy {
+  all: unset;
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--mm-muted);
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 90ms ease-out, background 60ms ease-in;
+}
+.mm-code:hover .mm-code-copy,
+.mm-code-copy.mm-copied {
+  opacity: 1;
+}
+.mm-code-copy:hover {
+  background: var(--mm-hover);
+}
+.mm-code-copy svg:last-child,
+.mm-code-copy.mm-copied svg:first-child {
+  display: none;
+}
+.mm-code-copy.mm-copied svg:last-child {
+  display: block;
+}
+
 /* language picker */
 .lang-menu {
   width: 220px;

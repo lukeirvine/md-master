@@ -93,6 +93,36 @@ function paneRuntime() {
     };
   };
 
+  // Code blocks: the copy button (same behavior as in the editor)
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('.mm-code-copy');
+    const text = btn?.parentElement?.querySelector('pre')?.textContent;
+    if (!btn || text == null) return;
+    const done = () => {
+      btn.classList.add('mm-copied');
+      btn.title = 'Copied!';
+      clearTimeout(Number(btn.dataset.mmTimer));
+      btn.dataset.mmTimer = String(
+        setTimeout(() => {
+          btn.classList.remove('mm-copied');
+          btn.title = 'Copy code';
+        }, 1500),
+      );
+    };
+    // Inside .then so a missing navigator.clipboard (some file:// pages) also lands in the fallback
+    Promise.resolve()
+      .then(() => navigator.clipboard.writeText(text))
+      .then(done, () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        if (document.execCommand('copy')) done();
+        ta.remove();
+      });
+  });
+
   // Outline: click to jump, highlight the heading you're reading
   const outline = document.getElementById('outline');
   if (outline) {

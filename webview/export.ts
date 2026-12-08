@@ -66,6 +66,7 @@ const STRIP_CLASSES = [
   'is-editor-empty',
   'mm-find-match',
   'mm-find-current',
+  'mm-copied',
 ];
 
 function cleanPage(live: HTMLElement, clone: HTMLElement, includeColors: boolean) {
