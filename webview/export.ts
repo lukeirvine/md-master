@@ -70,7 +70,7 @@ const STRIP_CLASSES = [
 ];
 
 function cleanPage(live: HTMLElement, clone: HTMLElement, includeColors: boolean) {
-  clone.querySelectorAll('.drag-handle, .block-plus, .ProseMirror-gapcursor, #gutter').forEach((el) => el.remove());
+  clone.querySelectorAll('.drag-handle, .block-plus, .ProseMirror-gapcursor, #gutter, #changes').forEach((el) => el.remove());
   clone.querySelectorAll('*').forEach((el) => {
     for (const a of ['contenteditable', 'tabindex', 'translate', 'spellcheck', 'draggable', 'data-placeholder', 'role']) {
       el.removeAttribute(a);

@@ -7,6 +7,8 @@ export interface KeyedTarget extends GutterTarget {
   /** Matches `cursorKey()`. With `multi`, each line's key is `key:index`. */
   key: string;
   multi?: boolean;
+  /** Source lines just before `line` that also belong to this element (a code block's opening fence). */
+  lead?: number;
 }
 
 /**
@@ -114,7 +116,7 @@ export class LineNumbers {
         const code = node.textContent.split('\n');
         if (code.length > 1 && code[code.length - 1] === '') code.pop();
         // The fence is on `line`; the code starts on the next one. Code never wraps (white-space: pre).
-        out.push({ key: String(pos), multi: true, el: pre, line: line + 1, count: code.length });
+        out.push({ key: String(pos), multi: true, el: pre, line: line + 1, count: code.length, lead: 1 });
       } else if (node.type.name === 'table') {
         const table = el.tagName === 'TABLE' ? (el as HTMLTableElement) : el.querySelector('table');
         if (!table) continue;

@@ -2,10 +2,12 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import { buildDiffHtml, buildHtml, type ExportPane, type ExportTheme, type Snapshot } from './htmlExport';
 import { stripColorComments } from '../webview/colorSyntax';
+import { GitBaseWatcher } from './gitBase';
 
 export const VIEW_TYPE = 'mdMaster.editor';
 const OUTLINE_KEY = 'mdMaster.outlineVisible';
 const LINE_NUMBERS_KEY = 'mdMaster.lineNumbersVisible';
+const GIT_CHANGES_KEY = 'mdMaster.gitChangesVisible';
 /** Context key: an MD Master editor has keyboard focus (not just the active tab). */
 const FOCUSED_CONTEXT = 'mdMaster.focused';
 /** Claude Code's ⌥K command; it reads the active text editor's file and selection. */
@@ -65,6 +67,10 @@ interface Session {
   outlineVisible: boolean;
   /** Whether this editor shows the file's line numbers. A diff's two sides share one value. */
   lineNumbersVisible: boolean;
+  /** Whether this editor shows git change markers. A diff's two sides share one value. */
+  gitChangesVisible: boolean;
+  /** Feeds the webview the file's staged version while the change markers are showing. */
+  gitWatcher?: GitBaseWatcher;
   /** Whether the webview has keyboard focus. */
   focused: boolean;
 }
@@ -165,6 +171,33 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       if (t.ready) t.post({ type: 'lineNumbers', visible });
     }
     void this.context.globalState.update(LINE_NUMBERS_KEY, visible);
+  }
+
+  /** Toggle the git change markers of the editor the command came from, like the outline. */
+  toggleGitChanges(uri?: vscode.Uri) {
+    const s = this.currentSession(uri);
+    if (s) this.setGitChangesVisible(s, !s.gitChangesVisible);
+  }
+
+  private setGitChangesVisible(s: Session, visible: boolean) {
+    for (const t of [s, s.partner]) {
+      if (!t) continue;
+      t.gitChangesVisible = visible;
+      if (t.ready) t.post({ type: 'gitChanges', visible });
+      this.syncGitWatcher(t);
+    }
+    void this.context.globalState.update(GIT_CHANGES_KEY, visible);
+  }
+
+  /** Follow the file's staged version only while its markers are showing (files on disk only). */
+  private syncGitWatcher(s: Session) {
+    const want = s.gitChangesVisible && s.ready && s.document.uri.scheme === 'file';
+    if (want && !s.gitWatcher) {
+      s.gitWatcher = new GitBaseWatcher(s.document.uri, (text) => s.post({ type: 'gitBase', text }));
+    } else if (!want && s.gitWatcher) {
+      s.gitWatcher.dispose();
+      s.gitWatcher = undefined;
+    }
   }
 
   /** The cursor of the MD Master editor for `uri`, if that editor is the active tab. */
@@ -434,6 +467,11 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       original.lineNumbersVisible = modified.lineNumbersVisible;
       if (original.ready) original.post({ type: 'lineNumbers', visible: original.lineNumbersVisible });
     }
+    if (original.gitChangesVisible !== modified.gitChangesVisible) {
+      original.gitChangesVisible = modified.gitChangesVisible;
+      if (original.ready) original.post({ type: 'gitChanges', visible: original.gitChangesVisible });
+      this.syncGitWatcher(original);
+    }
     this.sendDiff(original);
     this.sendDiff(modified);
   }
@@ -500,6 +538,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
       })(),
       outlineVisible: this.context.globalState.get<boolean>(OUTLINE_KEY, false),
       lineNumbersVisible: this.context.globalState.get<boolean>(LINE_NUMBERS_KEY, false),
+      gitChangesVisible: this.context.globalState.get<boolean>(GIT_CHANGES_KEY, true),
       focused: false,
     };
     this.sessions.add(session);
@@ -613,8 +652,13 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
               readOnly: session.readOnly,
               outline: session.outlineVisible,
               lineNumbers: session.lineNumbersVisible,
+              gitChanges: session.gitChangesVisible,
             });
             this.sendDiff(session);
+            // A reload (the webview's 'ready' again) needs the staged text again too
+            session.gitWatcher?.dispose();
+            session.gitWatcher = undefined;
+            this.syncGitWatcher(session);
             break;
           }
           case 'edit':
@@ -700,6 +744,7 @@ export class MarkdownEditorProvider implements vscode.CustomTextEditorProvider {
 
     panel.onDidDispose(() => {
       disposables.forEach((d) => d.dispose());
+      session.gitWatcher?.dispose();
       this.sessions.delete(session);
       if (session.focused) this.updateFocusedContext();
       const partner = session.partner;

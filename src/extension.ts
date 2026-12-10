@@ -39,6 +39,10 @@ export function activate(context: vscode.ExtensionContext) {
       provider.toggleLineNumbers(uri instanceof vscode.Uri ? uri : undefined),
     ),
 
+    vscode.commands.registerCommand('mdMaster.toggleGitChanges', (uri?: vscode.Uri) =>
+      provider.toggleGitChanges(uri instanceof vscode.Uri ? uri : undefined),
+    ),
+
     vscode.commands.registerCommand('mdMaster.export', (uri?: vscode.Uri) =>
       provider.export(uri instanceof vscode.Uri ? uri : undefined),
     ),

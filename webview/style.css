@@ -1510,6 +1510,60 @@ body.diff-mode #gutter {
   }
 }
 
+/* ============================================================ git change markers */
+
+/* VS Code-style gutter bars, just inside the line numbers (between them and the text).
+   Positioned by gitChanges.ts. Not shown in a diff, which already highlights every change. */
+:root {
+  --mm-git-added: var(--vscode-editorGutter-addedBackground, #2ea043);
+  --mm-git-modified: var(--vscode-editorGutter-modifiedBackground, #0078d4);
+  --mm-git-deleted: var(--vscode-editorGutter-deletedBackground, #f85149);
+}
+#changes {
+  display: none;
+  position: absolute;
+  top: 0;
+  /* the line-number gutter is right: 6px + 34px wide; the text starts 48px in */
+  right: calc(6px + var(--mm-gutter-width) + 1px);
+  width: 3px;
+  pointer-events: none;
+  user-select: none;
+}
+body.changes-open #changes {
+  display: block;
+}
+body.diff-mode #changes {
+  display: none;
+}
+.chg {
+  position: absolute;
+  left: 0;
+  width: 3px;
+}
+.chg-added {
+  background: var(--mm-git-added);
+}
+.chg-modified {
+  background: var(--mm-git-modified);
+}
+/* A wedge pointing at the text, where lines were removed */
+.chg-deleted {
+  left: -1px;
+  width: 0;
+  height: 0;
+  margin-top: -4px;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-right: 5px solid var(--mm-git-deleted);
+}
+
+@media (max-width: 600px) {
+  /* the text comes within 24px of the edge when the line numbers are hidden */
+  body:not(.lines-open) #changes {
+    right: 12px;
+  }
+}
+
 /* ============================================================ find */
 
 /* Mirrors VS Code's find widget, using its theme colours */

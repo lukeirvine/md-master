@@ -16,6 +16,7 @@ import { DiffHighlight, DiffController } from './diff';
 import { Outline } from './outline';
 import { SourceLines } from './sourceLines';
 import { LineNumbers } from './lineNumbers';
+import { GitChanges } from './gitChanges';
 import { FindHighlight, FindBar } from './find';
 import { TextColor, TextBackground } from './colors';
 import { MdCodeBlock } from './codeBlock';
@@ -43,6 +44,7 @@ let bubble: BubbleMenu | null = null;
 let diff: DiffController | null = null;
 let outline: Outline | null = null;
 let lineNumbers: LineNumbers | null = null;
+let gitChanges: GitChanges | null = null;
 let readOnly = false;
 let frontmatter = '';
 let eol = '\n';
@@ -217,6 +219,7 @@ function renderFrontmatter() {
 function linesMoved() {
   lineNumbers?.schedule();
   outline?.schedule();
+  gitChanges?.schedule();
 }
 
 // ---------------------------------------------------------------- links
@@ -594,6 +597,8 @@ window.addEventListener('message', (event) => {
       outline.setVisible(!!msg.outline);
       lineNumbers = new LineNumbers(editor, lines);
       lineNumbers.setVisible(!!msg.lineNumbers);
+      gitChanges = new GitChanges(editor, lineNumbers, () => (userEdited ? serialize() : lastText));
+      gitChanges.setVisible(!!msg.gitChanges);
       new FindBar(editor);
       document.body.classList.add('ready');
       // Focus at the end of a brand-new empty doc so you can just start typing
@@ -630,14 +635,22 @@ window.addEventListener('message', (event) => {
       lineNumbers?.setVisible(!!msg.visible);
       outline?.setLineNumbers(!!msg.visible);
       break;
+    case 'gitChanges':
+      gitChanges?.setVisible(!!msg.visible);
+      break;
+    case 'gitBase':
+      gitChanges?.setBase(msg.text ?? null);
+      break;
     case 'diff':
       diff?.enable(msg.role, msg.otherText, msg.label, msg.readOnly);
+      gitChanges?.schedule();
       break;
     case 'diffOther':
       diff?.setOther(msg.text);
       break;
     case 'diffEnd':
       diff?.disable();
+      gitChanges?.schedule();
       break;
     case 'snapshot':
       vscode.postMessage({ type: 'snapshotTaken', id: msg.id, snapshot: takeSnapshot(outline, diff, lineNumbers, !!msg.includeOutline, msg.includeColors !== false, !!msg.includeLineNumbers) });

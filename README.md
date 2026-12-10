@@ -18,6 +18,10 @@ A Notion-style editor for Markdown files in VS Code. You never see markdown synt
 - Click the numbered-list icon (or ⌃⌘L) to show the file's **line numbers** beside each block, on the side
   opposite the outline. Code blocks and table rows get a number per line, and the outline shows each
   heading's line too. Like the outline, it's per tab and remembers your last choice.
+- **Git change markers** sit just inside the line numbers, like VS Code's editor gutter: green for added
+  blocks, blue for changed ones, a red wedge where something was deleted. They compare against the staged
+  version of the file, as VS Code does, and update as you type. Toggle them with the source-control icon (or ⌃⌘G);
+  per tab, remembering your last choice. Not shown in diffs (which already highlight everything) or exports.
 - Need the raw file? Click the `<>` icon in the editor title bar (or ⌃⌘E), or right-click the file →
   **Open as Raw Markdown**. Your cursor lands in the same spot in the raw text.
 - Back from raw: click the pencil icon in the title bar of any `.md` text editor.
@@ -68,6 +72,7 @@ Click the export icon in the editor title bar.
 | Code block: exit to a new paragraph below | ⌘Enter (or Enter three times at the end) |
 | Toggle outline sidebar | ⌃⌘O (Ctrl+Alt+O on Windows/Linux) |
 | Toggle line numbers | ⌃⌘L (Ctrl+Alt+L on Windows/Linux) |
+| Toggle git change markers | ⌃⌘G (Ctrl+Alt+G on Windows/Linux) |
 | Open as raw markdown | ⌃⌘E (Ctrl+Alt+E on Windows/Linux) |
 | @-mention the file (or selected lines) in Claude Code | ⌥K (Alt+K on Windows/Linux) |
 

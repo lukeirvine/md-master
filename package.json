@@ -53,6 +53,12 @@
         "icon": "$(list-ordered)"
       },
       {
+        "command": "mdMaster.toggleGitChanges",
+        "title": "Toggle Git Change Markers",
+        "category": "MD Master",
+        "icon": "$(source-control)"
+      },
+      {
         "command": "mdMaster.export",
         "title": "Export…",
         "category": "MD Master",
@@ -90,6 +96,12 @@
         "when": "activeCustomEditorId == mdMaster.editor"
       },
       {
+        "command": "mdMaster.toggleGitChanges",
+        "key": "ctrl+alt+g",
+        "mac": "ctrl+cmd+g",
+        "when": "activeCustomEditorId == mdMaster.editor"
+      },
+      {
         "command": "mdMaster.mentionInClaude",
         "key": "alt+k",
         "when": "mdMaster.focused && activeCustomEditorId == mdMaster.editor"
@@ -108,14 +120,19 @@
           "group": "navigation@2"
         },
         {
-          "command": "mdMaster.openRaw",
+          "command": "mdMaster.toggleGitChanges",
           "when": "activeCustomEditorId == mdMaster.editor",
           "group": "navigation@3"
         },
         {
-          "command": "mdMaster.export",
+          "command": "mdMaster.openRaw",
           "when": "activeCustomEditorId == mdMaster.editor",
           "group": "navigation@4"
+        },
+        {
+          "command": "mdMaster.export",
+          "when": "activeCustomEditorId == mdMaster.editor",
+          "group": "navigation@5"
         },
         {
           "command": "mdMaster.openEditor",
@@ -137,6 +154,10 @@
         },
         {
           "command": "mdMaster.toggleLineNumbers",
+          "when": "activeCustomEditorId == mdMaster.editor"
+        },
+        {
+          "command": "mdMaster.toggleGitChanges",
           "when": "activeCustomEditorId == mdMaster.editor"
         },
         {
